@@ -6,8 +6,8 @@ class WeatherService {
         this.apiKey = process.env.OPENWEATHER_API_KEY;
         this.baseURL = 'https://api.openweathermap.org/data/2.5/weather';
         // 서울시 금천구 좌표
-        this.lat = 37.4563;
-        this.lon = 126.8963;
+        this.lat = 37.48007704524297;
+        this.lon = 126.88638643794371;
     }
 
     async getCurrentWeather() {

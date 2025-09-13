@@ -74,6 +74,43 @@ app.get('/api/temperature/range', async (req, res) => {
     }
 });
 
+// CSV 다운로드 엔드포인트
+app.get('/api/temperature/csv', async (req, res) => {
+    try {
+        const limit = parseInt(req.query.limit) || 1000;
+        const { startDate, endDate } = req.query;
+        
+        let data;
+        if (startDate && endDate) {
+            data = await database.getTemperatureDataByDateRange(startDate, endDate);
+        } else {
+            data = await database.getTemperatureData(limit);
+        }
+
+        // CSV 헤더
+        const csvHeader = 'ID,온도(°C),습도(%),기록시간,지역,생성시간\n';
+        
+        // CSV 데이터 생성
+        const csvData = data.map(row => {
+            const recordedAt = new Date(row.recorded_at).toLocaleString('ko-KR');
+            const createdAt = new Date(row.created_at).toLocaleString('ko-KR');
+            return `${row.id},${row.temperature},${row.humidity || ''},${recordedAt},${row.location},${createdAt}`;
+        }).join('\n');
+
+        const csv = csvHeader + csvData;
+
+        // CSV 파일로 응답
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="temperature_data_${new Date().toISOString().split('T')[0]}.csv"`);
+        res.send('\uFEFF' + csv); // BOM 추가로 한글 깨짐 방지
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
 // 메인 페이지
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
